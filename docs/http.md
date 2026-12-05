@@ -17,6 +17,9 @@
 | POST | /v1/publish | revision、expected_generation、可选校验字段 |
 | POST | /v1/rollback | expected_generation、target_generation |
 | POST | /v1/operate | command、payload、expected_generation |
+| POST | /v1/blind/draw | query 对象，按两套排法轮流补位发一张盲测名单，需幂等键 |
+| POST | /v1/blind/select | draw_id、item_id，按发单当时两份排名计票，需幂等键 |
+| GET | /v1/blind/tally | 两臂各得几票、平票数与待选用单数 |
 | GET | /v1/audit | after |
 | GET | /v1/measurements | generation |
 

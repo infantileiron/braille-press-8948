@@ -1,3 +1,4 @@
+from app import blind as blind_mod
 from app import deltas, feedback, inventory, journal, observability, policies, release_checks, releases
 from app.access import Actor
 from app.db import Store
@@ -75,6 +76,25 @@ class CatalogService:
         actor.require("feedback")
         with self.store.transaction(write=True) as db:
             return feedback.record(db, actor.name, payload)
+
+    def blind_draw(self, actor, body, key):
+        actor.require("search")
+        body = object_value(body)
+        with self.store.transaction(write=True) as db:
+            return journal.once(db, actor.name, key, "blind_draw", body,
+                                lambda: blind_mod.draw(db, actor, body))
+
+    def blind_select(self, actor, body, key):
+        actor.require("feedback")
+        body = object_value(body)
+        with self.store.transaction(write=True) as db:
+            return journal.once(db, actor.name, key, "blind_select", body,
+                                lambda: blind_mod.select(db, actor, body))
+
+    def blind_tally(self, actor):
+        actor.require("audit")
+        with self.store.transaction() as db:
+            return blind_mod.tally(db, actor)
 
     def edit(self, actor, action, body, key):
         actor.require("publish" if action in {"publish", "rollback"} else

@@ -115,6 +115,31 @@
         "tests/test_domain.py::ProofTests.test_deadline_and_capability_hard_filters_apply_to_commitments",
         "tests/test_domain.py::ProofTests.test_delivery_update_and_malformed_options"
       ]
+    },
+    {
+      "name": "两套排法盲测与计票",
+      "paths": [
+        "app/blind.py",
+        "app/domain/blind.py",
+        "app/protocol.py",
+        "app/cli.py",
+        "app/cli_args.py",
+        "app/schema.py"
+      ],
+      "tests": [
+        "tests/test_blind_domain.py::BlindMergeTests.test_alternates_by_rank_with_first_arm_picking_first",
+        "tests/test_blind_domain.py::BlindMergeTests.test_first_arm_rotates_to_b",
+        "tests/test_blind_domain.py::BlindMergeTests.test_same_vendor_is_exposed_once_keeping_first_arm_credit",
+        "tests/test_blind.py::BlindServiceTests.test_two_arms_use_distinct_policies_and_merge_without_duplicates",
+        "tests/test_blind.py::BlindServiceTests.test_adjacent_draws_rotate_first_pick",
+        "tests/test_blind.py::BlindServiceTests.test_vendor_in_both_arms_is_a_tie",
+        "tests/test_blind.py::BlindServiceTests.test_vendor_only_in_one_arm_is_attributed_to_that_arm",
+        "tests/test_blind.py::BlindServiceTests.test_retry_replays_original_draw_without_taking_a_new_turn",
+        "tests/test_blind.py::BlindServiceTests.test_replayed_selection_does_not_double_count",
+        "tests/test_blind.py::BlindServiceTests.test_concurrent_draws_each_keep_distinct_turns_and_first_picks",
+        "tests/test_blind.py::BlindServiceTests.test_late_selection_after_new_release_uses_rankings_at_draw_time",
+        "tests/test_entry_points.py::HttpTests.test_blind_draw_select_and_tally_over_http"
+      ]
     }
   ],
   "pitfalls": [
@@ -153,6 +178,18 @@
     {
       "risk": "游标翻页期间的新变化打乱当前批次复核",
       "test": "tests/test_deltas.py::DeltaTests.test_page_bounds_do_not_move_with_new_writes"
+    },
+    {
+      "risk": "断线重试重复发单，抢占先手序号并让另一位打样员被慢单挡住",
+      "test": "tests/test_blind.py::BlindServiceTests.test_retry_replays_original_draw_without_taking_a_new_turn"
+    },
+    {
+      "risk": "同一家承印商在合并名单里重复露面，或相邻两单没有轮换先手",
+      "test": "tests/test_blind_domain.py::BlindMergeTests.test_same_vendor_is_exposed_once_keeping_first_arm_credit"
+    },
+    {
+      "risk": "换版后晚到的选用按新排名计票，污染盲测结果",
+      "test": "tests/test_blind.py::BlindServiceTests.test_late_selection_after_new_release_uses_rankings_at_draw_time"
     }
   ]
 }

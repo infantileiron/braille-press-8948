@@ -32,3 +32,15 @@ python3 -m unittest
 设置三个不同的 CATALOG_*_TOKEN 后运行 `python3 -m app serve --seed`。使用 Docker 时，也可运行 `docker compose up --build`。默认绑定同机的 8000 端口。
 
 可用接口见 [HTTP 字段](docs/http.md)，上线与回滚规则见 [变更发布](docs/releases.md)。
+
+## 两套排法盲测
+
+同一张清样在同一刻用两套承印商排法分别排名，按各自名次轮流补位合并、同一家只露面一次；
+相邻两单轮换先手，断线用原幂等键重试读回原单、不重复占用先手。选用后按发单当时的两份排名
+计平票或归边，换版后晚到的选用仍按当时排名。规则与接口见 [盲测说明](docs/blind.md)。
+
+```sh
+python3 -m app blind-draw draw.json --key p1-draw
+python3 -m app blind-select select.json --key p1-pick
+python3 -m app blind-tally
+```

@@ -5,7 +5,7 @@ import sys
 from threading import Thread
 
 from app.access import Actor
-from app.domain.contracts import DEMOS, PROFILE
+from app.domain.contracts import DEMOS, PROFILE, QUERY
 from app.http_api import create_server
 from tests.support import CatalogCase, VIEWER, nonempty_example
 
@@ -72,6 +72,34 @@ class HttpTests(CatalogCase):
         self.assertEqual(status, 400)
         status, _, _ = self.request("GET", "/v1/audit?after=1&after=2", PUBLISH_TOKEN)
         self.assertEqual(status, 400)
+
+    def test_blind_draw_select_and_tally_over_http(self):
+        status, _, draw = self.request("POST", "/v1/blind/draw", VIEW_TOKEN,
+                                       {"query": dict(QUERY, limit=2)}, {"Idempotency-Key": "http-draw"})
+        self.assertEqual(status, 200)
+        self.assertEqual(draw["first_arm"], "a")
+        # 断线重试：同键读回原单，不占新先手。
+        status, _, replay = self.request("POST", "/v1/blind/draw", VIEW_TOKEN,
+                                         {"query": dict(QUERY, limit=2)}, {"Idempotency-Key": "http-draw"})
+        self.assertEqual(status, 200)
+        self.assertEqual(replay["draw_id"], draw["draw_id"])
+        status, _, no_key = self.request("POST", "/v1/blind/draw", VIEW_TOKEN, {"query": QUERY})
+        self.assertEqual(status, 400)
+        self.assertIn("error", no_key)
+        # limit=2 时 VN-201 只在 a 臂名单，VN-102 只在 b 臂名单。
+        status, _, selection = self.request(
+            "POST", "/v1/blind/select", VIEW_TOKEN,
+            {"draw_id": draw["draw_id"], "item_id": "VN-201"}, {"Idempotency-Key": "http-pick"})
+        self.assertEqual(status, 200)
+        self.assertEqual(selection["vote"], "a")
+        self.assertEqual(selection["arm_a_rank"], 2)
+        self.assertIsNone(selection["arm_b_rank"])
+        status, _, forbidden = self.request("GET", "/v1/blind/tally", VIEW_TOKEN)
+        self.assertEqual(status, 403)
+        status, _, tally = self.request("GET", "/v1/blind/tally", PUBLISH_TOKEN)
+        self.assertEqual(status, 200)
+        self.assertEqual(tally["votes"], {"a": 1, "b": 0, "tie": 0})
+        self.assertEqual(tally["total_draws"], 1)
 
 
 class CliTests(CatalogCase):

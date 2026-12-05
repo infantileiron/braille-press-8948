@@ -1,4 +1,4 @@
-VERSION = 1
+VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -79,4 +79,28 @@ CREATE TABLE IF NOT EXISTS responses (
 CREATE INDEX IF NOT EXISTS changes_by_document ON changes(document_id, change_no DESC);
 CREATE INDEX IF NOT EXISTS impression_actor ON impressions(actor, generation);
 CREATE INDEX IF NOT EXISTS journal_generation ON journal(generation, event DESC);
+CREATE TABLE IF NOT EXISTS blind_draws (
+    draw_id TEXT PRIMARY KEY,
+    turn INTEGER NOT NULL UNIQUE CHECK(turn >= 0),
+    first_arm TEXT NOT NULL CHECK(first_arm IN ('a','b')),
+    actor TEXT NOT NULL,
+    generation INTEGER NOT NULL,
+    revision_a INTEGER NOT NULL,
+    revision_b INTEGER NOT NULL,
+    query TEXT NOT NULL,
+    arm_a TEXT NOT NULL,
+    arm_b TEXT NOT NULL,
+    merged TEXT NOT NULL,
+    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS blind_selections (
+    draw_id TEXT PRIMARY KEY REFERENCES blind_draws(draw_id),
+    item_id TEXT NOT NULL,
+    actor TEXT NOT NULL,
+    arm_a_rank INTEGER,
+    arm_b_rank INTEGER,
+    vote TEXT NOT NULL CHECK(vote IN ('a','b','tie')),
+    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS blind_selection_vote ON blind_selections(vote);
 """
